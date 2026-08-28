@@ -1,4 +1,4 @@
-import { MindMapSceneData, MindMapElement } from '../canvas/types';
+import { MindMapSceneData } from '../canvas/types';
 import { getNeuronRenderMetrics, drawSquircle, getNeuronSquircleDimensions, drawWrappedText, getThemeAwareColor } from '../canvas/canvas-utils';
 import { drawEnhancedArrow } from '../canvas/arrow-utils';
 
@@ -136,7 +136,7 @@ export function exportMindMapToPNG(
           }
           ctx.stroke();
 
-          drawEnhancedArrow(ctx, el.points as any, {
+          drawEnhancedArrow(ctx, el.points, {
             strokeWidth: el.strokeWidth || 3,
             color,
             startArrowheadType: el.startArrowhead,

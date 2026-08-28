@@ -43,7 +43,10 @@ export const AutosaveIndicator: FC<AutosaveIndicatorProps> = ({
           )}
         </span>
       ) : (
-        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+        <span
+          className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400"
+          title={`Last saved: ${lastSaved.toLocaleTimeString()}`}
+        >
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span className="hidden sm:inline text-muted-foreground font-medium">
             Saved

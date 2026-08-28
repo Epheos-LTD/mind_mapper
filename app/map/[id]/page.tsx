@@ -43,8 +43,8 @@ export default function MindMapEditorPage() {
           setMapData(data);
           setAutosaveStatus((prev) => ({ ...prev, lastSaved: new Date(data.updatedAt) }));
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to load mind map');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to load mind map');
       } finally {
         setLoading(false);
       }
@@ -85,12 +85,12 @@ export default function MindMapEditorPage() {
           errorMessage: '',
         });
         setHasUnsavedChanges(false);
-      } catch (err: any) {
+      } catch (err: unknown) {
         setAutosaveStatus({
           isSaving: false,
           lastSaved: new Date(),
           isError: true,
-          errorMessage: err.message || 'Auto-save failed',
+          errorMessage: err instanceof Error ? err.message : 'Auto-save failed',
         });
       }
     },

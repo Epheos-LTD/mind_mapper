@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, ChangeEvent } from 'react';
+import { useState, useEffect, useMemo, useCallback, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus,
@@ -45,7 +45,7 @@ import { MindMapSummary } from '@/lib/canvas/types';
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
 
   const [maps, setMaps] = useState<MindMapSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,8 +61,7 @@ export default function DashboardPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [mapToDeleteId, setMapToDeleteId] = useState<string | null>(null);
 
-  // Load maps on mount
-  const loadMaps = async () => {
+  const loadMaps = useCallback(async () => {
     setLoading(true);
     try {
       const list = await localStorageAdapter.listMaps();
@@ -70,15 +69,24 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadMaps();
+    let mounted = true;
+    localStorageAdapter.listMaps().then((list) => {
+      if (mounted) {
+        setMaps(list);
+        setLoading(false);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Filter & Sort
   const filteredMaps = useMemo(() => {
-    let result = maps.filter((m) =>
+    const result = maps.filter((m) =>
       m.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
 

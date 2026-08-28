@@ -5,12 +5,12 @@ import {
   useState,
   useCallback,
   useEffect,
-  RefObject,
+  useImperativeHandle,
+  type ForwardedRef,
+  type RefObject,
   MouseEvent,
-  TouchEvent,
   ChangeEvent,
   WheelEvent,
-  KeyboardEvent,
 } from 'react';
 import {
   MindMapElement,
@@ -38,10 +38,8 @@ import {
 } from '@/lib/canvas/history-manager';
 import {
   DRAG_THRESHOLD,
-  CLICK_THRESHOLD,
   createElement,
   getMousePos,
-  getTouchPos,
   isPointOnElement,
   createConnection as createConnectionUtil,
   updateConnectedToArrays,
@@ -64,7 +62,7 @@ import { parseMindMapJSON } from '@/lib/utils/import-utils';
 import { cn } from '@/lib/utils/cn';
 
 interface CustomCanvasProps {
-  apiRef?: RefObject<CanvasAPI>;
+  apiRef?: ForwardedRef<CanvasAPI> | RefObject<CanvasAPI | null> | null;
   onSceneChange?: (elements: readonly MindMapElement[], canvasState: MindMapCanvasState) => void;
   theme?: 'light' | 'dark' | 'system';
   className?: string;
@@ -91,6 +89,13 @@ export default function CustomCanvas({
 }: CustomCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const historyManagerRef = useRef<HistoryManager>(new HistoryManager());
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const updateHistoryState = useCallback(() => {
+    setCanUndo(historyManagerRef.current.canUndo());
+    setCanRedo(historyManagerRef.current.canRedo());
+  }, []);
 
   // Main canvas state
   const [canvasState, setCanvasState] = useState<MindMapCanvasState>({
@@ -141,7 +146,6 @@ export default function CustomCanvas({
   } | null>(null);
 
   const dragElementsRef = useRef<Map<string, MindMapElement>>(new Map());
-  const animationFrameRef = useRef<number | null>(null);
 
   // Notify parent of scene changes
   const notifySceneChange = useCallback(
@@ -158,8 +162,9 @@ export default function CustomCanvas({
     (newElements: MindMapElement[]) => {
       setElements(newElements);
       notifySceneChange(newElements, canvasState);
+      updateHistoryState();
     },
-    [canvasState, notifySceneChange]
+    [canvasState, notifySceneChange, updateHistoryState]
   );
 
   // Reset Canvas Zoom & Pan to Fit Content
@@ -280,13 +285,15 @@ export default function CustomCanvas({
     [canvasState, elements, setElementsWithHistory]
   );
 
-  const handleExportJSON = useCallback(() => {
-    exportMindMapToJSON(getCanvasData(), mindMapName);
+  const handleExportJSON = useCallback((): string => {
+    const data = getCanvasData();
+    exportMindMapToJSON(data, mindMapName);
+    return JSON.stringify(data);
   }, [getCanvasData, mindMapName]);
 
   const handleExportPNG = useCallback(
-    async (options: { background: 'light' | 'dark' | 'transparent'; scale: number }) => {
-      await exportMindMapToPNG(getCanvasData(), mindMapName, options);
+    async (options?: { background?: 'light' | 'dark' | 'transparent'; scale?: number }): Promise<string | void> => {
+      return await exportMindMapToPNG(getCanvasData(), mindMapName, options);
     },
     [getCanvasData, mindMapName]
   );
@@ -314,37 +321,41 @@ export default function CustomCanvas({
     [updateScene, resetToFitContent]
   );
 
-  useEffect(() => {
-    if (apiRef) {
-      (apiRef as any).current = {
-        getCanvasData,
-        updateScene,
-        addTextElement,
-        connectElements,
-        exportToJSON: handleExportJSON,
-        exportToPNG: handleExportPNG,
-        importFromJSON: (json: string) => {
-          const res = parseMindMapJSON(json);
-          if (res.success && res.data) updateScene(res.data);
-        },
-        resetScene: () => setElements([]),
-        resetZoom: () => setCanvasState((prev) => ({ ...prev, zoom: 1 })),
-        resetPan: () => resetToFitContent(),
-        setColor: (color: string) => setCanvasState((prev) => ({ ...prev, color })),
-        setStrokeWidth: (width: number) => setCanvasState((prev) => ({ ...prev, strokeWidth: width })),
-        setTool: (tool: CanvasTool) => setCanvasState((prev) => ({ ...prev, tool })),
-      };
-    }
-  }, [
+  useImperativeHandle(
     apiRef,
-    getCanvasData,
-    updateScene,
-    addTextElement,
-    connectElements,
-    handleExportJSON,
-    handleExportPNG,
-    resetToFitContent,
-  ]);
+    () => ({
+      getCanvasData,
+      updateScene,
+      addTextElement,
+      connectElements,
+      exportToJSON: handleExportJSON,
+      exportToPNG: handleExportPNG,
+      importFromJSON: (json: string) => {
+        const res = parseMindMapJSON(json);
+        if (res.success && res.data) updateScene(res.data);
+      },
+      resetScene: () => {
+        setElements([]);
+        historyManagerRef.current.clear();
+        updateHistoryState();
+      },
+      resetZoom: () => setCanvasState((prev) => ({ ...prev, zoom: 1 })),
+      resetPan: () => resetToFitContent(),
+      setColor: (color: string) => setCanvasState((prev) => ({ ...prev, color })),
+      setStrokeWidth: (width: number) => setCanvasState((prev) => ({ ...prev, strokeWidth: width })),
+      setTool: (tool: CanvasTool) => setCanvasState((prev) => ({ ...prev, tool })),
+    }),
+    [
+      getCanvasData,
+      updateScene,
+      addTextElement,
+      connectElements,
+      handleExportJSON,
+      handleExportPNG,
+      resetToFitContent,
+      updateHistoryState,
+    ]
+  );
 
   // Main Canvas Rendering Loop
   const render = useCallback(() => {
@@ -414,7 +425,7 @@ export default function CustomCanvas({
         }
         ctx.stroke();
 
-        drawEnhancedArrow(ctx, el.points as any, {
+        drawEnhancedArrow(ctx, el.points, {
           strokeWidth: el.strokeWidth || 3.5,
           color,
           startArrowheadType: el.startArrowhead,
@@ -523,22 +534,16 @@ export default function CustomCanvas({
     });
 
     ctx.restore();
-
-    // Loop for active animations
-    const hasActiveAnimations = elements.some((el) => el.animationState?.isAnimating);
-    if (hasActiveAnimations) {
-      animationFrameRef.current = requestAnimationFrame(render);
-    }
   }, [canvasState, elements, selectedElementId, selectedConnectionId, selectedPenId, isConnectionMode, connectionFrom, mousePos, theme]);
 
   useEffect(() => {
     render();
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [render]);
+    const hasActiveAnimations = elements.some((el) => el.animationState?.isAnimating);
+    if (hasActiveAnimations) {
+      const id = requestAnimationFrame(render);
+      return () => cancelAnimationFrame(id);
+    }
+  }, [render, elements]);
 
   // Pointer Handlers
   const handlePointerDown = (e: MouseEvent<HTMLCanvasElement>) => {
@@ -776,6 +781,29 @@ export default function CustomCanvas({
     }
   };
 
+  // Selected element actions
+  const handleDeleteSelected = useCallback(() => {
+    const targetId = selectedElementId || selectedConnectionId || selectedPenId;
+    if (!targetId) return;
+
+    const targetElement = elements.find((el) => el.id === targetId);
+    if (!targetElement) return;
+
+    let command;
+    if (targetElement.type === 'neuron') {
+      command = new DeleteNeuronCommand(elements, setElementsWithHistory, targetElement);
+    } else if (targetElement.type === 'connection') {
+      command = new DeleteConnectionCommand(elements, setElementsWithHistory, targetElement);
+    } else {
+      command = new DeleteElementCommand(elements, setElementsWithHistory, targetElement);
+    }
+
+    historyManagerRef.current.execute(command);
+    setSelectedElementId(null);
+    setSelectedConnectionId(null);
+    setSelectedPenId(null);
+  }, [selectedElementId, selectedConnectionId, selectedPenId, elements, setElementsWithHistory]);
+
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
@@ -788,8 +816,10 @@ export default function CustomCanvas({
         e.preventDefault();
         if (e.shiftKey) {
           historyManagerRef.current.redo();
+          updateHistoryState();
         } else {
           historyManagerRef.current.undo();
+          updateHistoryState();
         }
         return;
       }
@@ -797,6 +827,7 @@ export default function CustomCanvas({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         historyManagerRef.current.redo();
+        updateHistoryState();
         return;
       }
 
@@ -844,30 +875,7 @@ export default function CustomCanvas({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  });
-
-  // Selected element actions
-  const handleDeleteSelected = () => {
-    const targetId = selectedElementId || selectedConnectionId || selectedPenId;
-    if (!targetId) return;
-
-    const targetElement = elements.find((el) => el.id === targetId);
-    if (!targetElement) return;
-
-    let command;
-    if (targetElement.type === 'neuron') {
-      command = new DeleteNeuronCommand(elements, setElementsWithHistory, targetElement);
-    } else if (targetElement.type === 'connection') {
-      command = new DeleteConnectionCommand(elements, setElementsWithHistory, targetElement);
-    } else {
-      command = new DeleteElementCommand(elements, setElementsWithHistory, targetElement);
-    }
-
-    historyManagerRef.current.execute(command);
-    setSelectedElementId(null);
-    setSelectedConnectionId(null);
-    setSelectedPenId(null);
-  };
+  }, [selectedElementId, handleDeleteSelected, resetToFitContent, updateHistoryState]);
 
   const handleDuplicateSelected = () => {
     if (!selectedElementId) return;
@@ -976,10 +984,15 @@ export default function CustomCanvas({
         onZoomChange={(zoom) => setCanvasState((prev) => ({ ...prev, zoom }))}
         onPanReset={resetToFitContent}
         onColorChange={(color) => setCanvasState((prev) => ({ ...prev, color }))}
-        onStrokeWidthChange={(width) => setCanvasState((prev) => ({ ...prev, strokeWidth: width }))}
         onToolChange={(tool) => setCanvasState((prev) => ({ ...prev, tool }))}
-        onUndo={() => historyManagerRef.current.undo()}
-        onRedo={() => historyManagerRef.current.redo()}
+        onUndo={() => {
+          historyManagerRef.current.undo();
+          updateHistoryState();
+        }}
+        onRedo={() => {
+          historyManagerRef.current.redo();
+          updateHistoryState();
+        }}
         onClear={handleClearCanvas}
         clearConfirmation={clearConfirmation}
         isConnectionMode={isConnectionMode}
@@ -987,8 +1000,8 @@ export default function CustomCanvas({
           setIsConnectionMode((prev) => !prev);
           setConnectionFrom(null);
         }}
-        canUndo={historyManagerRef.current.canUndo()}
-        canRedo={historyManagerRef.current.canRedo()}
+        canUndo={canUndo}
+        canRedo={canRedo}
         savedColors={canvasState.savedColors}
         onSaveColor={(col) =>
           setCanvasState((prev) => ({

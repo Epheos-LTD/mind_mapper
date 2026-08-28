@@ -3,7 +3,6 @@ import { MindMapData, MindMapSummary, MindMapSceneData } from '../canvas/types';
 import { INITIAL_TEMPLATES } from './initial-templates';
 
 const STORAGE_KEY = 'mind_mapper_maps_v1';
-const ACTIVE_MAP_KEY = 'mind_mapper_active_map_id';
 
 class LocalStorageAdapter implements MindMapStorage {
   private isStorageAvailable(): boolean {

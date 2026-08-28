@@ -32,7 +32,6 @@ interface CanvasToolbarProps {
   onZoomChange: (zoom: number) => void;
   onPanReset: () => void;
   onColorChange: (color: string) => void;
-  onStrokeWidthChange: (width: number) => void;
   onToolChange: (tool: CanvasTool) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -59,7 +58,6 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
   onZoomChange,
   onPanReset,
   onColorChange,
-  onStrokeWidthChange,
   onToolChange,
   onUndo,
   onRedo,

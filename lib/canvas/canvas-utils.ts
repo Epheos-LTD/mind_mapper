@@ -350,7 +350,7 @@ export const getNeuronRenderMetrics = (element: MindMapElement) => {
   const lines = wrapText(text, textMaxWidth, fontSize);
   const contentHeight = lines.length * lineHeight;
 
-  let height = hasCustomHeight ? Math.max(element.height!, MIN_NEURON_HEIGHT) : baseDimensions.height;
+  const height = hasCustomHeight ? Math.max(element.height!, MIN_NEURON_HEIGHT) : baseDimensions.height;
   const paddingY = Math.max(18, (height - contentHeight) / 2);
 
   return {

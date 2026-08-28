@@ -1,7 +1,7 @@
 'use client';
 
-import { FC, useState } from 'react';
-import { Download, FileJson, Image as ImageIcon, Check } from 'lucide-react';
+import { useState, type FC } from 'react';
+import { Download, FileJson, Image as ImageIcon } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -70,7 +70,7 @@ export const ExportDialog: FC<ExportDialogProps> = ({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setBgType(item.id as any)}
+                    onClick={() => setBgType(item.id as 'light' | 'dark' | 'transparent')}
                     className={cn(
                       'flex items-center justify-center py-1.5 px-2 rounded-lg border text-xs font-medium transition-all cursor-pointer',
                       bgType === item.id

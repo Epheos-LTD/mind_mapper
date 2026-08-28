@@ -1,7 +1,7 @@
 'use client';
 
 import { FC } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MindMapCanvasState } from '@/lib/canvas/types';
 import { cn } from '@/lib/utils/cn';
@@ -19,7 +19,6 @@ export const ZoomControls: FC<ZoomControlsProps> = ({
   onZoomReset,
   onZoomChange,
   className,
-  size = 'default',
 }) => {
   const zoomPercentage = Math.round(canvasState.zoom * 100);
 

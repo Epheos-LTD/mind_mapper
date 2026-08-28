@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback, type ReactNode, type ChangeEvent } from 'react';
-import { Check, Pencil, Eraser } from 'lucide-react';
+import { useState, useCallback, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -46,7 +46,6 @@ export function ColorPicker({
   trigger,
 }: ColorPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isHexEditing, setIsHexEditing] = useState(false);
   const [hexInput, setHexInput] = useState(value);
 
   const handleColorSelect = useCallback(
@@ -67,7 +66,6 @@ export function ColorPicker({
     }
     if (/^#[0-9A-Fa-f]{6}$/.test(cleanHex) || /^#[0-9A-Fa-f]{3}$/.test(cleanHex)) {
       handleColorSelect(cleanHex);
-      setIsHexEditing(false);
     }
   };
 

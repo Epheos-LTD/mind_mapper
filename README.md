@@ -33,7 +33,7 @@ A high-performance, local-first visual canvas for brainstorming, organizing thou
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/your-username/mind_mapper.git
+git clone https://github.com/Epheos-LTD/mind_mapper.git
 cd mind_mapper
 ```
 

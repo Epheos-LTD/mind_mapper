@@ -30,43 +30,43 @@ export function ThemeProvider({
   storageKey = 'mind_mapper_theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<Theme>(defaultTheme);
-  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>('light');
-
-  useEffect(() => {
+  const [theme, setThemeState] = useState<Theme>(() => {
+    if (typeof window === 'undefined') return defaultTheme;
     try {
       const savedTheme = localStorage.getItem(storageKey) as Theme | null;
-      if (savedTheme) {
-        setThemeState(savedTheme);
-      }
+      return savedTheme || defaultTheme;
     } catch {
-      // Ignore localStorage errors
+      return defaultTheme;
     }
-  }, [storageKey]);
+  });
+
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      setSystemTheme(e.matches ? 'dark' : 'light');
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  const resolvedTheme: 'dark' | 'light' = theme === 'system' ? systemTheme : theme;
 
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
-
-    let currentResolved: 'dark' | 'light' = 'light';
-    if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-      currentResolved = systemTheme;
-    } else {
-      currentResolved = theme;
-    }
-
-    root.classList.add(currentResolved);
-    setResolvedTheme(currentResolved);
-  }, [theme]);
+    root.classList.add(resolvedTheme);
+  }, [resolvedTheme]);
 
   const setTheme = (newTheme: Theme) => {
     try {
       localStorage.setItem(storageKey, newTheme);
     } catch {
-      // Ignore
+      // Ignore localStorage errors
     }
     setThemeState(newTheme);
   };

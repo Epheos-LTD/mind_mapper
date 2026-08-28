@@ -5,11 +5,15 @@
   "license": "Apache-2.0",
   "author": "Efe (Epheos)",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Epheos-LTD/mind_mapper.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app components lib --cache",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",

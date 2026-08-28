@@ -6,7 +6,6 @@ import {
   Link,
   Trash2,
   Copy,
-  Palette,
   Ruler,
   ArrowLeftRight,
 } from 'lucide-react';

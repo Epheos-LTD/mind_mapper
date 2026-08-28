@@ -4,7 +4,6 @@ import { forwardRef } from 'react';
 import CustomCanvas from './CustomCanvas';
 import {
   MindMapperCanvasRef,
-  MindMapSceneData,
   MindMapElement,
   MindMapCanvasState,
   AutosaveStatus,
@@ -41,7 +40,7 @@ export const MindMapperCanvas = forwardRef<MindMapperCanvasRef, MindMapperCanvas
   ) => {
     return (
       <CustomCanvas
-        apiRef={ref as any}
+        apiRef={ref}
         onSceneChange={onSceneChange ? (elements, state) => onSceneChange(elements, { panOffset: state.panOffset }) : undefined}
         theme={theme}
         className={className}
